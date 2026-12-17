@@ -6,7 +6,6 @@ import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import pl.wsei.storespring.dto.BasketDTO;
-import pl.wsei.storespring.model.Basket;
 import pl.wsei.storespring.service.BasketService;
 
 import java.util.List;
@@ -39,15 +38,15 @@ public class BasketController {
 
 	@Operation(summary = "Create a new basket")
 	@PostMapping("/basket")
-	public ResponseEntity<Basket> createBasket(@RequestBody BasketDTO basket) {
-		Basket createdBasket = basketService.createBasket(basket);
+	public ResponseEntity<BasketDTO> createBasket(@RequestBody BasketDTO basket) {
+		BasketDTO createdBasket = basketService.createBasket(basket);
 		return ResponseEntity.status(201).body(createdBasket);
 	}
 
 	@Operation(summary = "Update an existing basket")
 	@PutMapping("/basket/{id}")
-	public ResponseEntity<Basket> updateBasket(@PathVariable Long id, @RequestBody BasketDTO basket) {
-		Basket updatedBasket = basketService.updateBasket(id, basket);
+	public ResponseEntity<BasketDTO> updateBasket(@PathVariable Long id, @RequestBody BasketDTO basket) {
+		BasketDTO updatedBasket = basketService.updateBasket(id, basket);
 		return ResponseEntity.ok(updatedBasket);
 	}
 
