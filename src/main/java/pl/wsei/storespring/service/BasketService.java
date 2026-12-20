@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.wsei.storespring.dto.BasketDTO;
+import pl.wsei.storespring.dto.BasketValueDTO;
 import pl.wsei.storespring.dto.ItemDTO;
 import pl.wsei.storespring.exception.ResourceNotFoundException;
 import pl.wsei.storespring.model.Basket;
@@ -11,6 +12,7 @@ import pl.wsei.storespring.model.Item;
 import pl.wsei.storespring.repository.BasketRepository;
 import pl.wsei.storespring.repository.ItemRepository;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,6 +44,16 @@ public class BasketService {
 	@Transactional(readOnly = true)
 	public List<BasketDTO> getAllBaskets() {
 		return basketRepository.findAll().stream().map(BasketDTO::fromEntity).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public BasketValueDTO getBasketValue(Long id) {
+		Basket basket = basketRepository.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Basket not found"));
+		BigDecimal value = basket.getItems().stream()
+				.map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+				.reduce(BigDecimal.ZERO, BigDecimal::add);
+		return new BasketValueDTO(basket.getId(), value);
 	}
 
 	public BasketDTO updateBasket(Long id, BasketDTO basketDetails) {

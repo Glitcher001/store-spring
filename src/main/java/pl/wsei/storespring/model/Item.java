@@ -9,6 +9,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 @Entity
 @Table(name = "item")
 public class Item {
@@ -22,6 +25,9 @@ public class Item {
 
 	@Column(name = "quantity")
 	private int quantity;
+
+	@Column(name = "price", precision = 19, scale = 2)
+	private BigDecimal price = BigDecimal.ZERO.setScale(2);
 
 	@ManyToOne
 	@JoinColumn(name = "basket_id")
@@ -49,6 +55,14 @@ public class Item {
 
 	public void setName(String name) {
 		this.name = name;
+	}
+
+	public BigDecimal getPrice() {
+		return price;
+	}
+
+	public void setPrice(BigDecimal price) {
+		this.price = (price == null ? BigDecimal.ZERO : price).setScale(2, RoundingMode.HALF_UP);
 	}
 
 	public int getQuantity() {
