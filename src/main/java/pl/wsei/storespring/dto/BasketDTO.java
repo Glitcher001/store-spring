@@ -18,6 +18,14 @@ public class BasketDTO {
 		return basketDTO;
 	}
 
+	public static Basket toEntity(BasketDTO basketDTO) {
+		Basket basket = new Basket();
+		if (basketDTO.items != null) {
+			basketDTO.items.forEach(item -> basket.addItem(ItemDTO.toEntity(item)));
+		}
+		return basket;
+	}
+
 	public long getId() {
 		return id;
 	}

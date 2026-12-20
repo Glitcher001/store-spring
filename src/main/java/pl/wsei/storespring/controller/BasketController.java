@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import pl.wsei.storespring.dto.BasketDTO;
 import pl.wsei.storespring.dto.BasketValueDTO;
+import pl.wsei.storespring.dto.ItemDTO;
 import pl.wsei.storespring.service.BasketService;
 
 import java.util.List;
@@ -48,6 +49,12 @@ public class BasketController {
 	public ResponseEntity<BasketDTO> createBasket(@RequestBody BasketDTO basket) {
 		BasketDTO createdBasket = basketService.createBasket(basket);
 		return ResponseEntity.status(201).body(createdBasket);
+	}
+
+	@Operation(summary = "Add an item to a basket")
+	@PostMapping("/basket/{id}/items")
+	public ResponseEntity<BasketDTO> addItem(@PathVariable Long id, @RequestBody ItemDTO item) {
+		return ResponseEntity.status(201).body(basketService.addItem(id, item));
 	}
 
 	@Operation(summary = "Update an existing basket")
