@@ -10,6 +10,7 @@ import pl.wsei.storespring.exception.ResourceNotFoundException;
 import pl.wsei.storespring.model.Basket;
 import pl.wsei.storespring.model.Item;
 import pl.wsei.storespring.repository.BasketRepository;
+import pl.wsei.storespring.repository.ItemRepository;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -20,10 +21,12 @@ import java.util.List;
 public class BasketService {
 
 	private final BasketRepository basketRepository;
+	private final ItemRepository itemRepository;
 
 	@Autowired
-	public BasketService(BasketRepository basketRepository) {
+	public BasketService(BasketRepository basketRepository, ItemRepository itemRepository) {
 		this.basketRepository = basketRepository;
+		this.itemRepository = itemRepository;
 	}
 
 	public BasketDTO createBasket(BasketDTO basketDto) {
@@ -44,12 +47,11 @@ public class BasketService {
 
 	@Transactional(readOnly = true)
 	public BasketValueDTO getBasketValue(Long id) {
-		Basket basket = basketRepository.findById(id)
-				.orElseThrow(() -> new ResourceNotFoundException("Basket not found"));
-		BigDecimal value = basket.getItems().stream()
-				.map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
-				.reduce(BigDecimal.ZERO, BigDecimal::add);
-		return new BasketValueDTO(basket.getId(), value);
+		if (!basketRepository.existsById(id)) {
+			throw new ResourceNotFoundException("Basket not found");
+		}
+		BigDecimal value = itemRepository.sumValue(id);
+		return new BasketValueDTO(id, value == null ? BigDecimal.ZERO : value);
 	}
 
 	public BasketDTO updateBasket(Long id, BasketDTO basketDetails) {
