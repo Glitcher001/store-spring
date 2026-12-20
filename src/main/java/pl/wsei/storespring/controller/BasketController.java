@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import pl.wsei.storespring.dto.BasketDTO;
 import pl.wsei.storespring.dto.BasketValueDTO;
 import pl.wsei.storespring.dto.ItemDTO;
+import pl.wsei.storespring.dto.PromotionDTO;
 import pl.wsei.storespring.service.BasketService;
 
 import java.util.List;
@@ -42,6 +43,12 @@ public class BasketController {
 	@GetMapping("/basket/{id}/value")
 	public ResponseEntity<BasketValueDTO> getBasketValue(@PathVariable Long id) {
 		return ResponseEntity.ok(basketService.getBasketValue(id));
+	}
+
+	@Operation(summary = "Set basket promotion")
+	@PutMapping("/basket/{id}/promotion")
+	public ResponseEntity<PromotionDTO> setPromotion(@PathVariable Long id, @RequestBody PromotionDTO promotion) {
+		return ResponseEntity.ok(basketService.setPromotion(id, promotion));
 	}
 
 	@Operation(summary = "Create a new basket")

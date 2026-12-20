@@ -6,13 +6,17 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.wsei.storespring.dto.BasketDTO;
 import pl.wsei.storespring.dto.BasketValueDTO;
 import pl.wsei.storespring.dto.ItemDTO;
+import pl.wsei.storespring.dto.PromotionDTO;
 import pl.wsei.storespring.exception.ResourceNotFoundException;
 import pl.wsei.storespring.model.Basket;
 import pl.wsei.storespring.model.Item;
+import pl.wsei.storespring.model.Promotion;
 import pl.wsei.storespring.repository.BasketRepository;
 import pl.wsei.storespring.repository.ItemRepository;
+import pl.wsei.storespring.repository.PromotionRepository;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,11 +26,14 @@ public class BasketService {
 
 	private final BasketRepository basketRepository;
 	private final ItemRepository itemRepository;
+	private final PromotionRepository promotionRepository;
 
 	@Autowired
-	public BasketService(BasketRepository basketRepository, ItemRepository itemRepository) {
+	public BasketService(BasketRepository basketRepository, ItemRepository itemRepository,
+						 PromotionRepository promotionRepository) {
 		this.basketRepository = basketRepository;
 		this.itemRepository = itemRepository;
+		this.promotionRepository = promotionRepository;
 	}
 
 	public BasketDTO createBasket(BasketDTO basketDto) {
@@ -47,11 +54,40 @@ public class BasketService {
 
 	@Transactional(readOnly = true)
 	public BasketValueDTO getBasketValue(Long id) {
-		if (!basketRepository.existsById(id)) {
-			throw new ResourceNotFoundException("Basket not found");
-		}
+		Basket basket = basketRepository.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Basket not found"));
 		BigDecimal value = itemRepository.sumValue(id);
-		return new BasketValueDTO(id, value == null ? BigDecimal.ZERO : value);
+		if (value == null) {
+			value = BigDecimal.ZERO;
+		}
+		if (basket.getPromotion() != null) {
+			BigDecimal percentage = basket.getPromotion().getPercentage();
+			value = value.multiply(BigDecimal.valueOf(100).subtract(percentage)).movePointLeft(2);
+		}
+		return new BasketValueDTO(id, value.setScale(2, RoundingMode.HALF_UP));
+	}
+
+	public PromotionDTO setPromotion(Long id, PromotionDTO dto) {
+		Basket basket = basketRepository.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Basket not found"));
+		BigDecimal percentage = dto.getPercentage();
+		if (percentage == null || percentage.signum() < 0 ||
+				percentage.compareTo(BigDecimal.valueOf(100)) > 0) {
+			throw new IllegalArgumentException("Promotion percentage must be between 0 and 100");
+		}
+		try {
+			percentage = percentage.setScale(2, RoundingMode.UNNECESSARY);
+		} catch (ArithmeticException e) {
+			throw new IllegalArgumentException("Promotion percentage must have at most two decimal places");
+		}
+
+		Promotion promotion = basket.getPromotion();
+		if (promotion == null) {
+			promotion = new Promotion();
+		}
+		promotion.setPercentage(percentage);
+		basket.setPromotion(promotionRepository.save(promotion));
+		return PromotionDTO.fromEntity(promotion);
 	}
 
 	public BasketDTO updateBasket(Long id, BasketDTO basketDetails) {
