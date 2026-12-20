@@ -1,5 +1,6 @@
 package pl.wsei.storespring.model;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -18,7 +19,7 @@ public class Basket {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private long id;
 
-	@OneToMany(mappedBy = "basket")
+	@OneToMany(mappedBy = "basket", cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<Item> items = new ArrayList<>();
 
 	public long getId() {
@@ -33,7 +34,13 @@ public class Basket {
 		return items;
 	}
 
-	public void setItems(List<Item> items) {
-		this.items = items;
+	public void addItem(Item item) {
+		items.add(item);
+		item.setBasket(this);
+	}
+
+	public void removeItem(Item item) {
+		items.remove(item);
+		item.setBasket(null);
 	}
 }

@@ -9,7 +9,6 @@ import pl.wsei.storespring.exception.ResourceNotFoundException;
 import pl.wsei.storespring.model.Basket;
 import pl.wsei.storespring.model.Item;
 import pl.wsei.storespring.repository.BasketRepository;
-import pl.wsei.storespring.repository.ItemRepository;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,18 +18,15 @@ import java.util.List;
 public class BasketService {
 
 	private final BasketRepository basketRepository;
-	private final ItemRepository itemRepository;
 
 	@Autowired
-	public BasketService(BasketRepository basketRepository, ItemRepository itemRepository) {
+	public BasketService(BasketRepository basketRepository) {
 		this.basketRepository = basketRepository;
-		this.itemRepository = itemRepository;
 	}
 
 	public BasketDTO createBasket(BasketDTO basketDto) {
-		Basket basket = basketRepository.save(new Basket());
-		updateItems(basket, basketDto.getItems());
-		return BasketDTO.fromEntity(basket);
+		Basket basket = BasketDTO.toEntity(basketDto);
+		return BasketDTO.fromEntity(basketRepository.saveAndFlush(basket));
 	}
 
 	@Transactional(readOnly = true)
@@ -41,46 +37,44 @@ public class BasketService {
 
 	@Transactional(readOnly = true)
 	public List<BasketDTO> getAllBaskets() {
-		return basketRepository.findAll().stream().map(BasketDTO::fromEntity).toList();
+		return basketRepository.findAllWithItems().stream().map(BasketDTO::fromEntity).toList();
 	}
 
 	public BasketDTO updateBasket(Long id, BasketDTO basketDetails) {
 		Basket basket = basketRepository.findById(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Basket not found"));
-		updateItems(basket, basketDetails.getItems());
+		List<Item> remaining = new ArrayList<>(basket.getItems());
+		List<ItemDTO> items = basketDetails.getItems();
+		if (items != null) {
+			for (ItemDTO dto : items) {
+				if (dto.getId() == 0) {
+					basket.addItem(ItemDTO.toEntity(dto));
+				} else {
+					Item item = basket.getItems().stream()
+							.filter(i -> i.getId() == dto.getId())
+							.findFirst().orElseThrow(() -> new ResourceNotFoundException("Item not found"));
+					item.setName(dto.getName());
+					item.setQuantity(dto.getQuantity());
+					remaining.remove(item);
+				}
+			}
+		}
+		remaining.forEach(basket::removeItem);
+		basketRepository.flush();
+		return BasketDTO.fromEntity(basket);
+	}
+
+	public BasketDTO addItem(Long basketId, ItemDTO dto) {
+		Basket basket = basketRepository.findById(basketId)
+				.orElseThrow(() -> new ResourceNotFoundException("Basket not found"));
+		basket.addItem(ItemDTO.toEntity(dto));
+		basketRepository.flush();
 		return BasketDTO.fromEntity(basket);
 	}
 
 	public void deleteBasket(Long id) {
 		Basket basket = basketRepository.findById(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Basket not found"));
-		updateItems(basket, List.of());
 		basketRepository.delete(basket);
-	}
-
-	private void updateItems(Basket basket, List<ItemDTO> itemDtos) {
-		List<Item> items = new ArrayList<>();
-		if (itemDtos != null) {
-			for (ItemDTO itemDto : itemDtos) {
-				if (itemDto == null) {
-					throw new ResourceNotFoundException("Item not found");
-				}
-				Item item = itemRepository.findById(itemDto.getId())
-						.orElseThrow(() -> new ResourceNotFoundException("Item not found"));
-				if (!items.contains(item)) {
-					items.add(item);
-				}
-			}
-		}
-
-		for (Item item : basket.getItems()) {
-			if (!items.contains(item)) {
-				item.setBasket(null);
-			}
-		}
-		for (Item item : items) {
-			item.setBasket(basket);
-		}
-		basket.setItems(items);
 	}
 }
