@@ -39,6 +39,9 @@ public class ItemService {
 				.orElseThrow(() -> new ResourceNotFoundException("Item not found"));
 		item.setName(itemDetails.getName());
 		item.setQuantity(itemDetails.getQuantity());
+		if (itemDetails.getPrice() != null) {
+			item.setPrice(itemDetails.getPrice());
+		}
 		return ItemDTO.fromEntity(itemRepository.save(item));
 	}
 

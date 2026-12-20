@@ -4,12 +4,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.wsei.storespring.dto.BasketDTO;
+import pl.wsei.storespring.dto.BasketValueDTO;
 import pl.wsei.storespring.dto.ItemDTO;
 import pl.wsei.storespring.exception.ResourceNotFoundException;
 import pl.wsei.storespring.model.Basket;
 import pl.wsei.storespring.model.Item;
 import pl.wsei.storespring.repository.BasketRepository;
+import pl.wsei.storespring.repository.ItemRepository;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,10 +21,12 @@ import java.util.List;
 public class BasketService {
 
 	private final BasketRepository basketRepository;
+	private final ItemRepository itemRepository;
 
 	@Autowired
-	public BasketService(BasketRepository basketRepository) {
+	public BasketService(BasketRepository basketRepository, ItemRepository itemRepository) {
 		this.basketRepository = basketRepository;
+		this.itemRepository = itemRepository;
 	}
 
 	public BasketDTO createBasket(BasketDTO basketDto) {
@@ -40,6 +45,15 @@ public class BasketService {
 		return basketRepository.findAllWithItems().stream().map(BasketDTO::fromEntity).toList();
 	}
 
+	@Transactional(readOnly = true)
+	public BasketValueDTO getBasketValue(Long id) {
+		if (!basketRepository.existsById(id)) {
+			throw new ResourceNotFoundException("Basket not found");
+		}
+		BigDecimal value = itemRepository.sumValue(id);
+		return new BasketValueDTO(id, value == null ? BigDecimal.ZERO : value);
+	}
+
 	public BasketDTO updateBasket(Long id, BasketDTO basketDetails) {
 		Basket basket = basketRepository.findById(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Basket not found"));
@@ -55,6 +69,9 @@ public class BasketService {
 							.findFirst().orElseThrow(() -> new ResourceNotFoundException("Item not found"));
 					item.setName(dto.getName());
 					item.setQuantity(dto.getQuantity());
+					if (dto.getPrice() != null) {
+						item.setPrice(dto.getPrice());
+					}
 					remaining.remove(item);
 				}
 			}

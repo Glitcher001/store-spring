@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import pl.wsei.storespring.dto.BasketDTO;
+import pl.wsei.storespring.dto.BasketValueDTO;
 import pl.wsei.storespring.dto.ItemDTO;
 import pl.wsei.storespring.service.BasketService;
 
@@ -35,6 +36,12 @@ public class BasketController {
 	public ResponseEntity<BasketDTO> getBasketById(@PathVariable Long id) {
 		BasketDTO basket = basketService.getBasketById(id);
 		return ResponseEntity.ok(basket);
+	}
+
+	@Operation(summary = "Get basket value")
+	@GetMapping("/basket/{id}/value")
+	public ResponseEntity<BasketValueDTO> getBasketValue(@PathVariable Long id) {
+		return ResponseEntity.ok(basketService.getBasketValue(id));
 	}
 
 	@Operation(summary = "Create a new basket")
