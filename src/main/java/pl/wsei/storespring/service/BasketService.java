@@ -2,42 +2,74 @@ package pl.wsei.storespring.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import pl.wsei.storespring.dto.BasketDTO;
+import pl.wsei.storespring.dto.ItemDTO;
 import pl.wsei.storespring.exception.ResourceNotFoundException;
 import pl.wsei.storespring.model.Basket;
+import pl.wsei.storespring.model.Item;
 import pl.wsei.storespring.repository.BasketRepository;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
+@Transactional
 public class BasketService {
 
-	private BasketRepository basketRepository;
+	private final BasketRepository basketRepository;
 
 	@Autowired
 	public BasketService(BasketRepository basketRepository) {
 		this.basketRepository = basketRepository;
 	}
 
-	public Basket createBasket(BasketDTO basketDto) {
+	public BasketDTO createBasket(BasketDTO basketDto) {
 		Basket basket = BasketDTO.toEntity(basketDto);
-		return basketRepository.save(basket);
+		return BasketDTO.fromEntity(basketRepository.saveAndFlush(basket));
 	}
 
+	@Transactional(readOnly = true)
 	public BasketDTO getBasketById(Long id) {
 		return BasketDTO.fromEntity(basketRepository.findById(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Basket not found")));
 	}
 
+	@Transactional(readOnly = true)
 	public List<BasketDTO> getAllBaskets() {
-		return basketRepository.findAll().stream().map(BasketDTO::fromEntity).toList();
+		return basketRepository.findAllWithItems().stream().map(BasketDTO::fromEntity).toList();
 	}
 
-	public Basket updateBasket(Long id, BasketDTO basketDetails) {
+	public BasketDTO updateBasket(Long id, BasketDTO basketDetails) {
 		Basket basket = basketRepository.findById(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Basket not found"));
-		basket.setItem(basketDetails.getItem());
-		return basketRepository.save(basket);
+		List<Item> remaining = new ArrayList<>(basket.getItems());
+		List<ItemDTO> items = basketDetails.getItems();
+		if (items != null) {
+			for (ItemDTO dto : items) {
+				if (dto.getId() == 0) {
+					basket.addItem(ItemDTO.toEntity(dto));
+				} else {
+					Item item = basket.getItems().stream()
+							.filter(i -> i.getId() == dto.getId())
+							.findFirst().orElseThrow(() -> new ResourceNotFoundException("Item not found"));
+					item.setName(dto.getName());
+					item.setQuantity(dto.getQuantity());
+					remaining.remove(item);
+				}
+			}
+		}
+		remaining.forEach(basket::removeItem);
+		basketRepository.flush();
+		return BasketDTO.fromEntity(basket);
+	}
+
+	public BasketDTO addItem(Long basketId, ItemDTO dto) {
+		Basket basket = basketRepository.findById(basketId)
+				.orElseThrow(() -> new ResourceNotFoundException("Basket not found"));
+		basket.addItem(ItemDTO.toEntity(dto));
+		basketRepository.flush();
+		return BasketDTO.fromEntity(basket);
 	}
 
 	public void deleteBasket(Long id) {

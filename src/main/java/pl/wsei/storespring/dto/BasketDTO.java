@@ -2,23 +2,27 @@ package pl.wsei.storespring.dto;
 
 import pl.wsei.storespring.model.Basket;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class BasketDTO {
-	
-	long id;
-	
-	String item;
+
+	private long id;
+
+	private List<ItemDTO> items = new ArrayList<>();
 
 	public static BasketDTO fromEntity(Basket basket) {
 		BasketDTO basketDTO = new BasketDTO();
 		basketDTO.id = basket.getId();
-		basketDTO.item = basket.getItem();
+		basketDTO.items = basket.getItems().stream().map(ItemDTO::fromEntity).toList();
 		return basketDTO;
 	}
 
 	public static Basket toEntity(BasketDTO basketDTO) {
 		Basket basket = new Basket();
-		basket.setId(basketDTO.id);
-		basket.setItem(basketDTO.item);
+		if (basketDTO.items != null) {
+			basketDTO.items.forEach(item -> basket.addItem(ItemDTO.toEntity(item)));
+		}
 		return basket;
 	}
 
@@ -30,11 +34,11 @@ public class BasketDTO {
 		this.id = id;
 	}
 
-	public String getItem() {
-		return item;
+	public List<ItemDTO> getItems() {
+		return items;
 	}
 
-	public void setItem(String item) {
-		this.item = item;
+	public void setItems(List<ItemDTO> items) {
+		this.items = items;
 	}
 }
