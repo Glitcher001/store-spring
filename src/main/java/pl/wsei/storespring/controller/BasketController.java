@@ -9,6 +9,7 @@ import pl.wsei.storespring.dto.BasketDTO;
 import pl.wsei.storespring.dto.BasketValueDTO;
 import pl.wsei.storespring.dto.ItemDTO;
 import pl.wsei.storespring.dto.PromotionDTO;
+import pl.wsei.storespring.dto.UserDTO;
 import pl.wsei.storespring.service.BasketService;
 
 import java.util.List;
@@ -43,6 +44,12 @@ public class BasketController {
 	@GetMapping("/basket/{id}/value")
 	public ResponseEntity<BasketValueDTO> getBasketValue(@PathVariable Long id) {
 		return ResponseEntity.ok(basketService.getBasketValue(id));
+	}
+
+	@Operation(summary = "Set basket owner")
+	@PutMapping("/basket/{id}/user")
+	public ResponseEntity<BasketDTO> setUser(@PathVariable Long id, @RequestBody UserDTO user) {
+		return ResponseEntity.ok(basketService.setUser(id, user.getId()));
 	}
 
 	@Operation(summary = "Set basket promotion")

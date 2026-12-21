@@ -11,6 +11,7 @@ public class BasketDTO {
 
 	private List<ItemDTO> items = new ArrayList<>();
 	private PromotionDTO promotion;
+	private UserDTO user;
 
 	public static BasketDTO fromEntity(Basket basket) {
 		BasketDTO basketDTO = new BasketDTO();
@@ -18,6 +19,9 @@ public class BasketDTO {
 		basketDTO.items = basket.getItems().stream().map(ItemDTO::fromEntity).toList();
 		if (basket.getPromotion() != null) {
 			basketDTO.promotion = PromotionDTO.fromEntity(basket.getPromotion());
+		}
+		if (basket.getUser() != null) {
+			basketDTO.user = UserDTO.fromEntity(basket.getUser());
 		}
 		return basketDTO;
 	}
@@ -36,6 +40,10 @@ public class BasketDTO {
 
 	public void setId(long id) {
 		this.id = id;
+	}
+
+	public UserDTO getUser() {
+		return user;
 	}
 
 	public PromotionDTO getPromotion() {

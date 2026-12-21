@@ -7,13 +7,16 @@ import pl.wsei.storespring.dto.BasketDTO;
 import pl.wsei.storespring.dto.BasketValueDTO;
 import pl.wsei.storespring.dto.ItemDTO;
 import pl.wsei.storespring.dto.PromotionDTO;
+import pl.wsei.storespring.dto.UserDTO;
 import pl.wsei.storespring.exception.ResourceNotFoundException;
 import pl.wsei.storespring.model.Basket;
 import pl.wsei.storespring.model.Item;
 import pl.wsei.storespring.model.Promotion;
+import pl.wsei.storespring.model.User;
 import pl.wsei.storespring.repository.BasketRepository;
 import pl.wsei.storespring.repository.ItemRepository;
 import pl.wsei.storespring.repository.PromotionRepository;
+import pl.wsei.storespring.repository.UserRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -27,13 +30,15 @@ public class BasketService {
 	private final BasketRepository basketRepository;
 	private final ItemRepository itemRepository;
 	private final PromotionRepository promotionRepository;
+	private final UserRepository userRepository;
 
 	@Autowired
 	public BasketService(BasketRepository basketRepository, ItemRepository itemRepository,
-						 PromotionRepository promotionRepository) {
+						 PromotionRepository promotionRepository, UserRepository userRepository) {
 		this.basketRepository = basketRepository;
 		this.itemRepository = itemRepository;
 		this.promotionRepository = promotionRepository;
+		this.userRepository = userRepository;
 	}
 
 	public BasketDTO createBasket(BasketDTO basketDto) {
@@ -65,6 +70,20 @@ public class BasketService {
 			value = value.multiply(BigDecimal.valueOf(100).subtract(percentage)).movePointLeft(2);
 		}
 		return new BasketValueDTO(id, value.setScale(2, RoundingMode.HALF_UP));
+	}
+
+	public BasketDTO setUser(Long basketId, Long userId) {
+		Basket basket = basketRepository.findById(basketId)
+				.orElseThrow(() -> new ResourceNotFoundException("Basket not found"));
+		User user = userRepository.findById(userId)
+				.orElseThrow(() -> new ResourceNotFoundException("User not found"));
+		basketRepository.findByUserId(userId).ifPresent(existing -> {
+			if (existing.getId() != basket.getId()) {
+				throw new IllegalArgumentException("User already has a basket");
+			}
+		});
+		basket.setUser(user);
+		return BasketDTO.fromEntity(basket);
 	}
 
 	public PromotionDTO setPromotion(Long id, PromotionDTO dto) {
