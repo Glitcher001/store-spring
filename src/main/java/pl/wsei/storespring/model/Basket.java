@@ -29,6 +29,18 @@ public class Basket {
 	@JoinColumn(name = "promotion_id", unique = true)
 	private Promotion promotion;
 
+	@OneToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "user_id", unique = true)
+	private User user;
+
+	public User getUser() {
+		return user;
+	}
+
+	public void setUser(User user) {
+		this.user = user;
+	}
+
 	public Promotion getPromotion() {
 		return promotion;
 	}
