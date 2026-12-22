@@ -1,13 +1,28 @@
 package pl.wsei.storespring.dto;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import pl.wsei.storespring.model.User;
 
 public class UserDTO {
 
 	private long id;
+
+	@NotBlank(message = "must not be blank")
 	private String name;
+
+	@NotBlank(message = "must not be blank")
+	@Size(min = 2, message = "must contain at least two characters")
 	private String surname;
+
+	@NotBlank(message = "must not be blank")
+	@Pattern(regexp = "[\\p{L}\\p{Nd}]*", message = "must contain only letters and digits")
 	private String login;
+
+	@NotBlank(message = "must not be blank")
+	@Email(message = "must be a valid email address")
 	private String email;
 
 	public static UserDTO fromEntity(User user) {

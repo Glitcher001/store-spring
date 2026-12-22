@@ -1,5 +1,6 @@
 package pl.wsei.storespring.controller;
 
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -36,13 +37,13 @@ public class UserController {
 
 	@Operation(summary = "Create a new user")
 	@PostMapping("/user")
-	public ResponseEntity<UserDTO> createUser(@RequestBody UserDTO user) {
+	public ResponseEntity<UserDTO> createUser(@Valid @RequestBody UserDTO user) {
 		return ResponseEntity.status(201).body(userService.createUser(user));
 	}
 
 	@Operation(summary = "Update an existing user")
 	@PutMapping("/user/{id}")
-	public ResponseEntity<UserDTO> updateUser(@PathVariable Long id, @RequestBody UserDTO user) {
+	public ResponseEntity<UserDTO> updateUser(@PathVariable Long id, @Valid @RequestBody UserDTO user) {
 		return ResponseEntity.ok(userService.updateUser(id, user));
 	}
 
